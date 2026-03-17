@@ -35,6 +35,7 @@ ARIA2_PATCH() {
     git apply $SCRIPT_DIR/patch/0001-options-unlock-connection-per-server-limit.patch
     git apply $SCRIPT_DIR/patch/0002-download-retry-on-slow-speed-and-reset.patch
     git apply $SCRIPT_DIR/patch/0003-option-add-option-to-retry-on-http-4xx.patch
+    git apply $SCRIPT_DIR/patch/0004-option-set-no-want-digest-header-default-to-true.patch
 }
 
 ARIA2_CODE_GET() {
