@@ -15,6 +15,8 @@ WORKDIR /P3TERX/aria2-builder
 COPY . .
 
 ENV DEBIAN_FRONTEND=noninteractive
+ENV CFLAGS="-D_FILE_OFFSET_BITS=64"
+ENV CPPFLAGS="-D_FILE_OFFSET_BITS=64"
 
 # You can override this at build time with --build-arg BUILD_SCRIPT=...
 ARG BUILD_SCRIPT=aria2-gnu-linux-build.sh
