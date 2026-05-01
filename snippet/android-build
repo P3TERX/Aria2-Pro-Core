@@ -127,6 +127,19 @@ JEMALLOC_BUILD() {
 
 ARIA2_BUILD() {
     ARIA2_CODE_GET
+    # Bionic on ARM64 requires PT_TLS p_align >= 64 (since Android 10+).
+    # If the final binary has no TLS variable with that alignment, lld can
+    # leave p_align at 8 and the dynamic linker aborts with:
+    #   "executable's TLS segment is underaligned: alignment is 8 ..."
+    # Force-inject a 64-byte aligned __thread variable into the aria2c link
+    # so PT_TLS p_align is bumped to 64 unconditionally.
+    cat > "$BUILD_DIR/tls_align.c" <<'EOF'
+__thread char __aria2_tls_align[64] __attribute__((aligned(64), used)) = {0};
+EOF
+    "$CC" -c -O2 -fPIC "$BUILD_DIR/tls_align.c" -o "$BUILD_DIR/tls_align.o"
+
+    export LDFLAGS="${LDFLAGS} $BUILD_DIR/tls_align.o -Wl,-z,max-page-size=16384"
+
     # Android has no /etc/ssl/certs; aria2 should accept --ca-certificate at
     # runtime or use the Termux/Android system store the user points it at.
     ./configure \
