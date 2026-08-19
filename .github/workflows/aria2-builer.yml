@@ -20,32 +20,21 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        PLATFORMS: [amd64, arm64, armhf, i386]
+        PLATFORMS: [next-amd64]
         include:
-        - PLATFORMS: amd64
-          BUILDER_IMAGE: debian:11
-          BUILD_SCRIPT: aria2-gnu-linux-build-amd64.sh
-        - PLATFORMS: arm64
-          BUILDER_IMAGE: debian:11
-          BUILD_SCRIPT: aria2-gnu-linux-cross-build-arm64.sh
-        - PLATFORMS: armhf
-          BUILDER_IMAGE: ubuntu:16.04
-          BUILD_SCRIPT: aria2-gnu-linux-cross-build-armhf.sh
-        - PLATFORMS: i386
-          BUILDER_IMAGE: debian:10
-          BUILD_SCRIPT: aria2-gnu-linux-cross-build-i386.sh
+        - PLATFORMS: next-amd64
+          BUILDER_IMAGE: ubuntu:24.04
+          BUILD_SCRIPT: aria2-next-gnu-linux-build.sh
+          BINARY_NAME: aria2-next
 
     steps:
 
-    - name: Install QEMU
-      run: docker run --rm --privileged multiarch/qemu-user-static --reset -p yes
-
     - name: Checkout
-      uses: actions/checkout@v2
+      uses: actions/checkout@v4
 
     - name: Build
       env:
@@ -62,25 +51,27 @@ jobs:
 
     - name: Output Error Log
       if: (!cancelled())
-      run: grep -iE 'fatal|error|critical|failure|warning' build.log
+      run: grep -iE 'fatal|error|critical|failure|warning' build.log || true
 
     - name: Check Version
       run: |
         tar xzvf ./output/aria2*.tar.gz
-        file aria2c 2>&1 | tee ./output/file-type-${{ matrix.PLATFORMS }}.txt
-        ./aria2c -v 2>&1 | tee ./output/version-${{ matrix.PLATFORMS }}.txt
+        file ${{ matrix.BINARY_NAME }} 2>&1 | tee ./output/file-type-${{ matrix.PLATFORMS }}.txt
+        ./${{ matrix.BINARY_NAME }} -v 2>&1 | tee ./output/version-${{ matrix.PLATFORMS }}.txt
 
     - name: Upload artifact
-      uses: actions/upload-artifact@v2
+      uses: actions/upload-artifact@v4
       with:
         name: aria2-${{ matrix.PLATFORMS }}
         path: output
 
     - name: Functional Testing
+      env:
+        SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
       run: |
-        ./aria2c https://raw.githubusercontent.com/P3TERX/aria2.conf/master/dht.dat
-        ./aria2c https://raw.githubusercontent.com/P3TERX/aria2.conf/master/dht6.dat
-        ./aria2c \
+        ./${{ matrix.BINARY_NAME }} https://raw.githubusercontent.com/P3TERX/aria2.conf/master/dht.dat
+        ./${{ matrix.BINARY_NAME }} https://raw.githubusercontent.com/P3TERX/aria2.conf/master/dht6.dat
+        ./${{ matrix.BINARY_NAME }} \
           --seed-time=0 \
           --enable-dht6=true \
           --dht-file-path="$PWD/dht.dat" \
