@@ -21,7 +21,7 @@ ARIA2_GIT_CODE() {
         git clone --depth 1 --branch "$ARIA2_TAG" https://github.com/aria2/aria2 $ARIA2_CODE_DIR
         cd $ARIA2_CODE_DIR
     fi
-    git fetch --force origin "tag $ARIA2_TAG"
+    git fetch --force origin "refs/tags/$ARIA2_TAG:refs/tags/$ARIA2_TAG"
     git checkout --detach "$ARIA2_TAG"
     git reset --hard "$ARIA2_TAG"
     autoreconf -fi || autoreconf -fiv
