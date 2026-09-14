@@ -7,28 +7,30 @@
 #
 # https://github.com/P3TERX/Aria2-Pro-Core
 # File name: snippet/aria2-code
-# Modify: Remove Patch Step.
+# Modify: Pin aria2 source to 1.37.0.
+
+ARIA2_VERSION="1.37.0"
+ARIA2_TAG="release-${ARIA2_VERSION}"
 #
 
 ARIA2_GIT_CODE() {
     if [[ -d $ARIA2_CODE_DIR && -d $ARIA2_CODE_DIR/.git ]]; then
         cd $ARIA2_CODE_DIR
-        git checkout master || git checkout HEAD
-        git reset --hard origin || git reset --hard
-        git pull
     else
         rm -rf $ARIA2_CODE_DIR
-        git clone https://github.com/aria2/aria2 $ARIA2_CODE_DIR
+        git clone --depth 1 --branch "$ARIA2_TAG" https://github.com/aria2/aria2 $ARIA2_CODE_DIR
         cd $ARIA2_CODE_DIR
     fi
+    git fetch --force origin "tag $ARIA2_TAG"
+    git checkout --detach "$ARIA2_TAG"
+    git reset --hard "$ARIA2_TAG"
     autoreconf -fi || autoreconf -fiv
 }
 
 ARIA2_RELEASE_CODE() {
     mkdir -p $ARIA2_CODE_DIR && cd $ARIA2_CODE_DIR
-    curl -s 'https://api.github.com/repos/aria2/aria2/releases/latest' |
-        grep 'browser_download_url.*[0-9]\.tar\.xz' | sed -e 's/^[[:space:]]*//' |
-        cut -d ' ' -f 2 | xargs -I % curl -Ls -o - '%' | tar Jxvf - --strip-components=1
+    curl -Ls "https://github.com/aria2/aria2/releases/download/${ARIA2_TAG}/aria2-${ARIA2_VERSION}.tar.xz" |
+        tar Jxvf - --strip-components=1
 }
 
 ARIA2_PATCH() {

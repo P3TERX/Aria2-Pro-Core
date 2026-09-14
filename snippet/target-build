@@ -7,12 +7,17 @@
 #
 # https://github.com/P3TERX/Aria2-Pro-Core
 # File name: snippet/target-build
-# Modify: Limit the number of threads's Maximum.
+# Modify: Use all logical CPUs by default; MAX_JOBS can limit parallelism.
 #
 
-MAX_JOBS=8  # 设置最大线程数
-CPU_CORES=$(nproc)  # 获取系统核心数
-JOBS=$(( CPU_CORES > MAX_JOBS ? MAX_JOBS : CPU_CORES ))  # 取较小值
+CPU_CORES=$(nproc)
+JOBS=${MAX_JOBS:-$CPU_CORES}
+if ! [[ "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
+    JOBS=$CPU_CORES
+fi
+if (( JOBS > CPU_CORES )); then
+    JOBS=$CPU_CORES
+fi
 
 ZLIB_BUILD() {
     mkdir -p $BUILD_DIR/zlib && cd $BUILD_DIR/zlib
@@ -101,7 +106,7 @@ JEMALLOC_BUILD() {
 ARIA2_BUILD() {
     ARIA2_CODE_GET
     ./configure \
-        --prefix=${ARIA2_PREFIX:-'/usr/loacl'} \
+        --prefix=${ARIA2_PREFIX:-'/usr/local'} \
         --with-libz \
         --with-libcares \
         --with-libexpat \
